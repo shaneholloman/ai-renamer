@@ -96,11 +96,16 @@ const getTokens = ({ pattern }) =>
     match[1].trim().toLowerCase()
   )
 
+// A key that is a date format, like {YYMMDD} or {DD.MM.YYYY}, meant {date}
+const isDateFormat = ({ key }) =>
+  /^(yyyy|yy|mm?|dd?)([._ -]?(yyyy|yy|mm?|dd?))+$/.test(key)
+
 module.exports = {
   aiFields,
   getTokens,
   fileFields,
   builtInKeys,
   dateFormats,
+  isDateFormat,
   customKeyPattern
 }

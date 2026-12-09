@@ -10,6 +10,7 @@ const {
   aiFields,
   getTokens,
   fileFields,
+  isDateFormat,
   customKeyPattern
 } = require('./fields')
 
@@ -47,6 +48,15 @@ const readTemplate = ({ value, dateFormat, savedTemplates }) => {
 
   const keys = [...new Set(getTokens({ pattern: template.pattern }))]
   if (!keys.length) return { error: `The template "${text}" has no {fields}` }
+
+  // {YYMMDD} is the date in a date format
+  const dateKey = keys.find(key => isDateFormat({ key }))
+  if (dateKey !== undefined) {
+    const format = dateKey.toUpperCase()
+    return {
+      error: `{${format}} is a date format, not a field. Use {date} with --date-format ${format}`
+    }
+  }
 
   const wrongKey = keys.find(key => !customKeyPattern.test(key))
   if (wrongKey !== undefined) {
