@@ -89,10 +89,11 @@ const dateFormats = [
 // A custom field's key, like policy or invoice-total
 const customKeyPattern = /^[a-z][a-z0-9-]*$/
 
-// The keys in a pattern in their order, "{date}_{title}" has date and title
+// The keys in a pattern in their order, "{date}_{title}" has date and title.
+// Keys are read without case, {Company} is {company}
 const getTokens = ({ pattern }) =>
   [...String(pattern || '').matchAll(/\{([^{}]*)\}/g)].map(match =>
-    match[1].trim()
+    match[1].trim().toLowerCase()
   )
 
 module.exports = {
