@@ -85,7 +85,7 @@ const parseArgs = () =>
       alias: 'd',
       type: 'string',
       description:
-        'How template dates are written, like YYYY-MM-DD or DD.MM.YYYY'
+        'How template dates are written, like YYYY-MM-DD, YYMMDD or DD.MM.YYYY'
     })
     .option('save-template', {
       type: 'string',
@@ -181,7 +181,7 @@ const parseArgs = () =>
     )
     .example(
       '$0 ./invoices --template "{date}_{company}_{amount}"',
-      'Name invoices like 2024-07-16_acme_1250.00-EUR'
+      'Name invoices like 2024-07-16_acme_1250.00'
     )
     .example(
       '$0 . -g "Screenshot*" --confirm',
