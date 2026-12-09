@@ -49,11 +49,12 @@ const formatExif = ({ exifData }) => {
   naming/build-name.js puts them together. fields has the keys and what to
   look for, like { key: 'company', description: 'the company that sent it' }
 */
+const jsonExample = ({ fields }) =>
+  JSON.stringify(Object.fromEntries(fields.map(({ key }) => [key, '...'])))
+
 const getFieldRules = ({ fields, language, maxChars, filenameOnly }) => {
   const keys = fields.map(field => field.key)
-  const example = JSON.stringify(
-    Object.fromEntries(keys.map(key => [key, '...']))
-  )
+  const example = jsonExample({ fields })
 
   return [
     'Read the file and fill in these fields:',
@@ -149,11 +150,14 @@ const generatePrompt = ({
     }
   }
 
-  // Placed after the content so it isn't buried under long text files
+  // Placed after the content so it isn't buried under long text files. With
+  // a template they only guide the fields, the answer stays JSON
   if (customPrompt) {
     lines.push(
       '',
-      'Custom instructions (these take priority over the rules above):',
+      fields.length
+        ? 'Custom instructions for the fields (follow them, but still answer with the JSON object only):'
+        : 'Custom instructions (these take priority over the rules above):',
       customPrompt
     )
   }
@@ -165,6 +169,14 @@ const generatePrompt = ({
       fields.length
         ? `These names are taken, I want a different title than in: ${names}`
         : `These names are taken, I want a different name than: ${names}`
+    )
+  }
+
+  // Small models follow the last line best, the answer format is said again
+  if (fields.length) {
+    lines.push(
+      '',
+      `Respond with the JSON object only: ${jsonExample({ fields })}`
     )
   }
 
