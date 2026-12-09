@@ -272,7 +272,7 @@ test('renames that lose a race, and links that point nowhere', async t => {
 test('names from templates without values, and odd answers', async () => {
   const template = { pattern: '{date}_{title}', dateFormat: 'YYYY-MM-DD' }
 
-  // The title is shortened to fit, and left out when there is no room
+  // The title is shortened to fit, and keeps its first word without room
   assert.equal(
     await buildName({
       template,
@@ -289,7 +289,7 @@ test('names from templates without values, and odd answers', async () => {
       caseStyle: 'kebabCase',
       values: { date: '2024-07-16', title: 'family picnic' }
     }),
-    '2024-07-16'
+    '2024-07-16_family'
   )
 
   // No field has a value: the title, the original name or untitled
@@ -345,8 +345,9 @@ test('prompts with custom instructions and taken titles', () => {
   })
   assert.match(
     prompt,
-    /Custom instructions \(these take priority over the rules above\):\nUse the name of the restaurant/
+    /Custom instructions for the fields \(follow them, but still answer with the JSON object only\):\nUse the name of the restaurant/
   )
+  assert.match(prompt, /Respond with the JSON object only: \{"title":"..."\}$/)
   assert.match(prompt, /I want a different title than in: "2024-07-16_lunch"/)
 })
 

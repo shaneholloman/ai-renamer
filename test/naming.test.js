@@ -112,7 +112,7 @@ test('readTemplate reads patterns and saved templates', () => {
 
 test('nameFromAnswer fills a template from JSON', async () => {
   const { template, fields } = readTemplate({
-    value: '{date}_{company}_{amount}_{number}'
+    value: '{date}_{company}_{amount}_{currency}_{number}'
   })
   const name = await nameFromAnswer({
     fields,
@@ -123,7 +123,8 @@ test('nameFromAnswer fills a template from JSON', async () => {
     answer:
       'Sure: {"date": "2024-07-16", "company": "Acme Corp", "amount": "1250.00 EUR", "number": null}'
   })
-  assert.equal(name, '2024-07-16_acme-corp_1250.00-EUR')
+  // The currency of the amount fills {currency}
+  assert.equal(name, '2024-07-16_acme-corp_1250.00_EUR')
 })
 
 test('parseFields reads JSON, key lines and plain answers', () => {

@@ -201,7 +201,7 @@ test('OpenAI compatible servers, templates and confirm', async t => {
       '-u',
       `${server.baseURL}/v1`,
       '-t',
-      '{date}_{company}_{amount}_{number}',
+      '{date}_{company}_{amount}_{currency}_{number}',
       '--confirm'
     ]
   })
@@ -213,7 +213,7 @@ test('OpenAI compatible servers, templates and confirm', async t => {
   assert.equal(chat.headers.authorization, 'Bearer test-key')
   assert.deepEqual(chat.body.response_format, { type: 'json_object' })
   assert.deepEqual(await listFiles({ folder }), [
-    '2024-03-01_acme-corp_99.50-EUR_INV-7.txt',
+    '2024-03-01_acme-corp_99.50_EUR_INV-7.txt',
     'todo.txt'
   ])
 
