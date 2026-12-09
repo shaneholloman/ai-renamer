@@ -202,8 +202,11 @@ npx ai-renamer /path --provider=lm-studio --base-url=http://127.0.0.1:1234
 A template decides how a name is put together. The AI only fills in its fields, so the names of invoices, receipts or photos always look the same. A template is a pattern of `{fields}`, or the name of a template you saved.
 
 ```bash
-npx ai-renamer ./invoices --template "{date}_{company}_{amount}_{number}"
-# 2024-07-16_acme_1250.00-EUR_INV-001.pdf
+npx ai-renamer ./invoices --template "{date}_{company}_{amount}_{currency}_{number}"
+# 2024-07-16_acme_1250.00_EUR_INV-001.pdf
+
+npx ai-renamer ./receipts --template '{date} - {company} - ${amount} ({original})' --date-format YYMMDD --case no-case
+# 240716 - Blue Bottle - $12.50 (IMG_2041).jpg
 
 npx ai-renamer ./photos --template "{taken}_{title}"
 # 2024-07-16_family-picnic.jpg
@@ -217,7 +220,7 @@ npx ai-renamer ./scans --template "{date} - {person} - {title}" --date-format DD
 Save a pattern under a name with `--save-template`, then use it by its name.
 
 ```bash
-npx ai-renamer --template "{date}_{company}_{amount}_{number}" --save-template invoices
+npx ai-renamer --template "{date}_{company}_{amount}_{currency}_{number}" --save-template invoices
 npx ai-renamer ./invoices --template invoices
 
 # List your templates
@@ -251,7 +254,8 @@ The AI reads these fields from the file:
 | `{date}` | The main date in the file, like the invoice, letter or photo date |
 | `{company}` | The company or organization that issued or sent it |
 | `{person}` | The main person it is for or about |
-| `{amount}` | The total amount with its currency, like 1250.00 EUR |
+| `{amount}` | The total amount as a number, like 1250.00 |
+| `{currency}` | The currency code of the amount, like USD or EUR |
 | `{number}` | The document number, like an invoice, order or case number |
 | `{type}` | The kind of file, like Invoice, Receipt, Contract or Photo |
 
@@ -265,11 +269,15 @@ These come from the file itself, a template of only these needs no AI:
 | `{taken}` | The date a photo was taken |
 | `{today}` | Today's date |
 
-Any other word is a field of its own, `{author}` asks the AI for the author. A field without a value is left out with the text in front of it. Without a date in the file, `{date}` is the photo or created date.
+Any other word is a field of its own, `{author}` asks the AI for the author. Fields are read without case, `{Company}` is `{company}`. A field without a value is left out with the text in front of it, and brackets or a sign like `$` go with their field, so a receipt without an amount leaves no `$` behind. Without a date in the file, `{date}` is the photo or created date.
+
+`--date-format` takes any [moment format](https://momentjs.com/docs/#/displaying/format/), like `YYMMDD` or `DD.MM.YYYY`. Use single quotes around a template with a `$` in it, in double quotes the shell reads `${amount}` as a variable.
+
+Small models often write dates like 12/26/2025 or amounts like $1,250.00 instead of what they are asked for. These are read and written in the template's format, so the names stay the same whatever the model. Templates you saved with an older version, when `{amount}` had the currency in it, get `{currency}` after `{amount}` once, so their names stay the same too.
 
 To keep the original name, use `--template "{original}_{title}"` or `"{title}_{original}"`.
 
-`--chars` limits the whole name. With a template it is 60 unless you set it. When a name is too long the title is shortened first, dates, amounts and numbers are never cut.
+`--chars` limits the whole name. With a template it is 60 unless you set it. When a name is too long the title is shortened first, then the other text fields, and each keeps at least its first word. Dates, amounts, numbers and the original name are never cut.
 
 ## Audio files
 
@@ -401,8 +409,8 @@ Options:
   -t, --template                A name template: a pattern like
                                 "{date}_{company}_{amount}", or the name of one
                                 you saved                               [string]
-  -d, --date-format             How template dates are written, like YYYY-MM-DD
-                                or DD.MM.YYYY                           [string]
+  -d, --date-format             How template dates are written, like YYYY-MM-DD,
+                                YYMMDD or DD.MM.YYYY                    [string]
       --save-template           Save the --template under a name, then use it
                                 like --template <name>                  [string]
       --delete-template         Delete a saved template                 [string]
@@ -450,7 +458,7 @@ Examples:
   ai-renamer ~/Photos -s --dry-run          See the new names of every photo,
                                             subfolders too
   ai-renamer ./invoices --template          Name invoices like
-  "{date}_{company}_{amount}"               2024-07-16_acme_1250.00-EUR
+  "{date}_{company}_{amount}"               2024-07-16_acme_1250.00
   ai-renamer . -g "Screenshot*" --confirm   Rename screenshots, asking before
                                             each one
   ai-renamer ~/Downloads --watch            Rename new downloads as they come
