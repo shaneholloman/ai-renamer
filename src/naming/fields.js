@@ -1,6 +1,7 @@
 // The fields a name template can use. The AI fills in aiFields from the
 // file's content, fileFields are read from the file itself. The kind says how
-// a value is written: text in the case style, raw as it is (amounts, numbers),
+// a value is written: text in the case style, raw as it is (numbers), the
+// amount as a plain number and the currency as its code (parse-amount.js),
 // dates in the template's date format and the original name untouched
 const aiFields = [
   {
@@ -29,11 +30,18 @@ const aiFields = [
     description:
       'the main person it is for or about, like a client, patient or author'
   },
+  // The AI writes the currency too, parse-amount.js takes it apart
   {
-    kind: 'raw',
     key: 'amount',
+    kind: 'amount',
     label: 'Amount',
     description: 'the total amount with its currency code, like 1250.00 EUR'
+  },
+  {
+    key: 'currency',
+    kind: 'currency',
+    label: 'Currency',
+    description: 'the currency code of the total amount, like USD or EUR'
   },
   {
     kind: 'raw',
