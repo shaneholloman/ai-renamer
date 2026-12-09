@@ -72,11 +72,17 @@ const builtInKeys = [...aiFields, ...fileFields].map(field => field.key)
 const dateFormats = [
   'YYYY-MM-DD',
   'YYYYMMDD',
+  'YYMMDD',
   'YYYY.MM.DD',
+  'YYYY_MM_DD',
+  'YY-MM-DD',
   'DD.MM.YYYY',
   'DD-MM-YYYY',
+  'DD.MM.YY',
   'MM-DD-YYYY',
+  'MM-DD-YY',
   'YYYY-MM',
+  'YYYYMM',
   'YYYY'
 ]
 
