@@ -7,6 +7,10 @@ const { namePattern } = require('./template-commands')
 const { providerNames } = require('../models/providers')
 const { providerKeys, settingTypes } = require('./config')
 const { readTemplate } = require('../naming/template-name')
+const {
+  templateVersion,
+  migrateSettings
+} = require('../naming/migrate-templates')
 
 const defaultFileName = 'ai-renamer-settings.json'
 
@@ -33,9 +37,9 @@ const exportSettings = async ({ config, filePath }) => {
   const target = path.resolve(filePath || defaultFileName)
   const data = {
     version,
-    settings: config,
     app: 'ai-renamer',
-    exportedAt: moment().format()
+    exportedAt: moment().format(),
+    settings: { ...config, templateVersion }
   }
 
   await fs.writeFile(target, `${JSON.stringify(data, null, 2)}\n`, {
@@ -97,8 +101,10 @@ const readTemplates = ({ templates, errors }) => {
   value by value. Keys ai-renamer does not know are left out
 */
 const readSettings = ({ data }) => {
-  const settings = isObject(data?.settings) ? data.settings : data
-  if (!isObject(settings)) return { error: 'The file has no settings in it' }
+  const found = isObject(data?.settings) ? data.settings : data
+  if (!isObject(found)) return { error: 'The file has no settings in it' }
+  // A file of an older version has its templates brought up to date
+  const settings = migrateSettings({ settings: found })
 
   const errors = []
   const result = {}
