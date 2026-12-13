@@ -1,3 +1,4 @@
+const { folderFor } = require('./folder-name')
 const askModel = require('../models/ask-model')
 const generatePrompt = require('./generate-prompt')
 const formatFilename = require('./format-filename')
@@ -10,9 +11,10 @@ const oneLine = ({ text }) =>
     .trim()
 
 /*
-  The new name of a file without its extension. The model gets the file
-  as text or an image (converted) and answers with a name, or with the
-  fields of the template. A template of file fields only needs no model
+  The new name of a file without its extension, and the subfolder of
+  --subfolders it goes into. The model gets the file as text or an image
+  (converted) and answers with a name, or with the fields of the template.
+  A template of file fields only needs no model
 */
 const getNewName = async ({
   file,
@@ -24,8 +26,9 @@ const getNewName = async ({
   fileMetadata,
   previousNames
 }) => {
+  const { fileType } = file
   const { template, fields } = naming
-  const { chars, caseStyle } = settings
+  const { chars, caseStyle, subfolders } = settings
   let answer = ''
 
   if (!template || fields.length) {
@@ -64,9 +67,11 @@ const getNewName = async ({
     return nameFromAnswer({
       answer,
       fields,
+      fileType,
       template,
       caseStyle,
       fileValues,
+      subfolders,
       maxChars: chars
     })
   }
@@ -80,7 +85,14 @@ const getNewName = async ({
     const reply = oneLine({ text: answer }).slice(0, 80)
     throw new Error(`The AI gave no usable name, it answered "${reply}"`)
   }
-  return name
+
+  const folder = await folderFor({
+    fileType,
+    caseStyle,
+    subfolders,
+    values: { ...fileValues }
+  })
+  return { name, folder }
 }
 
 module.exports = getNewName

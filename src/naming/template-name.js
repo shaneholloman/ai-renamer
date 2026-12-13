@@ -5,6 +5,7 @@ const fs = require('fs').promises
 
 const buildName = require('./build-name')
 const parseFields = require('./parse-fields')
+const { folderFor } = require('./folder-name')
 const { readExif } = require('../convert/convert-file')
 const {
   aiFields,
@@ -106,23 +107,35 @@ const readFileValues = async ({ filePath, fileType, exifData }) => {
   }
 }
 
-// The template's name from the model's answer and the file's own values
+/*
+  The template's name from the model's answer and the file's own values,
+  and the subfolder of --subfolders the file goes into (folder-name.js)
+*/
 const nameFromAnswer = async ({
   answer,
   fields,
+  fileType,
   maxChars,
   template,
   caseStyle,
-  fileValues
+  fileValues,
+  subfolders
 }) => {
   const keys = fields.map(field => field.key)
-  const values = keys.length ? parseFields({ keys, content: answer }) : {}
-  return buildName({
-    template,
-    maxChars,
+  const values = {
+    ...(keys.length ? parseFields({ keys, content: answer }) : {}),
+    ...fileValues
+  }
+
+  const folder = await folderFor({
+    values,
+    fileType,
     caseStyle,
-    values: { ...values, ...fileValues }
+    subfolders,
+    dateFormat: template.dateFormat
   })
+  const name = await buildName({ values, template, maxChars, caseStyle })
+  return { name, folder }
 }
 
 module.exports = { readTemplate, nameFromAnswer, readFileValues }
