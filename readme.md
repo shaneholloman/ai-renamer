@@ -63,6 +63,10 @@ npm install -g ai-renamer
 ai-renamer /path
 ```
 
+### What computer you need
+
+Ollama and LM Studio run the model on your computer. For good names they need 16 GB of memory (RAM) and an Apple Silicon Mac or a graphics card with 8 GB of memory (VRAM). With 8 GB of RAM a small model like `gemma3:4b` works, but names take longer and are less accurate. OpenAI, OpenRouter, Google AI Studio and other cloud servers need no special computer.
+
 ### Docker
 
 The Docker image has ffmpeg in it. Mount the folder to rename at `/files`, and keep the settings and logs in a volume so `--undo` and the saved settings work in the next runs. It uses Ollama on your computer.
