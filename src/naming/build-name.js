@@ -159,4 +159,15 @@ const buildName = async ({ values, template, maxChars, caseStyle }) => {
   )
 }
 
+// One field written like in a name, naming/folder-name.js makes folders of it
+const formatField = ({ key, values, caseStyle, dateFormat }) =>
+  formatValue({
+    caseStyle,
+    dateFormat,
+    kind: getKind({ key }),
+    value: fillValues({ values })[key]
+  })
+
 module.exports = buildName
+module.exports.formatText = formatText
+module.exports.formatField = formatField
