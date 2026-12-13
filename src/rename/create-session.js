@@ -8,8 +8,9 @@ const divider = '--------------------------------------------------'
 
 /*
   What one run shares between its files: the settings, the log, the
-  counts, the names a dry run already gave and whether the model still
-  reads images. Used by rename-files.js and watch-folders.js
+  counts, the names a dry run already gave, whether the model still reads
+  images and the folders files were moved out of (sources). Used by
+  rename-files.js and watch-folders.js
 */
 const createSession = ({ run, naming, settings, canReadImages }) => {
   const confirm = run.confirm && !run.dryRun ? createConfirm() : null
@@ -19,12 +20,16 @@ const createSession = ({ run, naming, settings, canReadImages }) => {
     naming,
     confirm,
     settings,
+    sources: [],
     startedAt: Date.now(),
     log: createRenameLog(),
     plannedPaths: new Set(),
     askEach: Boolean(confirm),
     readsImages: canReadImages,
     counts: { failed: 0, renamed: 0, skipped: 0 },
+    // With --subfolders ai the files are sorted into folders once they all
+    // have their names, a watch sorts each one as it comes (sort-files.js)
+    toSort: settings.subfolders === 'ai' && !run.watch ? [] : null,
     transcribe: createTranscriber({ settings, verbose: run.verbose }),
     // A dry run saves its names, so --apply can rename the files to them
     plan: run.dryRun ? createRenameLog({ folder: plansFolder }) : null

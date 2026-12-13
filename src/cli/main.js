@@ -9,6 +9,7 @@ const collectFiles = require('../files/collect-files')
 const watchFolders = require('../rename/watch-folders')
 const { printTemplates } = require('./template-commands')
 const { readTemplate } = require('../naming/template-name')
+const { withFolderField } = require('../naming/folder-name')
 const { printSettings, printProvider } = require('./print-settings')
 const { removeMedia, printSkipped, printWarnings } = require('./print-notes')
 const {
@@ -79,13 +80,19 @@ const main = async () => {
     return
   }
 
-  const naming = readTemplate({
-    value: settings.template,
-    dateFormat: settings.dateFormat,
-    savedTemplates: settings.savedTemplates
+  // Folders by a field ask the AI for the field too (folder-name.js)
+  const naming = withFolderField({
+    subfolders: settings.subfolders,
+    ...readTemplate({
+      value: settings.template,
+      dateFormat: settings.dateFormat,
+      savedTemplates: settings.savedTemplates
+    })
   })
   const needsAi = !naming.template || naming.fields.length > 0
   const readsContent = needsAi && settings.source !== 'filename'
+  // The AI sorts the files into folders even when it names none of them
+  const needsModel = needsAi || settings.subfolders === 'ai'
   const folders = run.watch ? await readFolders({ paths }) : null
 
   // Watch mode renames only new files, the ones there are not collected
@@ -99,7 +106,7 @@ const main = async () => {
   }
 
   let canReadImages = null
-  if (needsAi) {
+  if (needsModel) {
     printProvider({ settings })
     if (run.watch || collected.files.length) {
       const resolved = await resolveModel({ settings })
@@ -109,7 +116,7 @@ const main = async () => {
     }
   }
 
-  printSettings({ run, naming, needsAi, settings })
+  printSettings({ run, naming, settings, needsAi: needsModel })
   printSkipped(collected)
 
   const files = readsContent

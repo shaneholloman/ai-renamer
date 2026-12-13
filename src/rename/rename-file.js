@@ -58,12 +58,14 @@ const checkName = async ({ filePath, newPath, plannedPaths }) => {
   return sameFile ? 'free' : 'taken'
 }
 
-// Checked again right before, a file may have taken the name since
+// Checked again right before, a file may have taken the name since. The
+// folder is made when the file goes into a new subfolder (--subfolders)
 const renameFile = async ({ filePath, newPath }) => {
   const state = await checkName({ filePath, newPath })
   if (state === 'taken') {
     throw new Error(`${path.basename(newPath)} exists now, nothing was renamed`)
   }
+  await fs.mkdir(path.dirname(newPath), { recursive: true })
   await fs.rename(filePath, newPath)
 }
 

@@ -2,6 +2,7 @@ const path = require('path')
 const moment = require('moment')
 const fs = require('fs').promises
 
+const { findFolderPath } = require('./free-path')
 const getNewName = require('../naming/get-new-name')
 const convertFile = require('../convert/convert-file')
 const { readFileValues } = require('../naming/template-name')
@@ -24,10 +25,11 @@ const readFileMetadata = async ({ filePath }) => {
 }
 
 /*
-  The new name of a file. When the name is taken by another file the
-  model is asked for another one, then a number is added like photo-2.
-  Returns status ready with newPath, same when the file already has the
-  name, or skipped with a reason
+  The new name of a file, in its subfolder with --subfolders. When the
+  name is taken by another file the model is asked for another one, then a
+  number is added like photo-2. Returns status ready with newPath, same
+  when the file already has the name, or skipped with a reason. folder is
+  the subfolder, null when the AI sorts the files later (--subfolders ai)
 */
 const planRename = async ({
   file,
@@ -58,24 +60,34 @@ const planRename = async ({
   const fileMetadata = readsContent
     ? await readFileMetadata({ filePath })
     : null
-  // Without a converted file the photo date is read by readFileValues
+  // Without a converted file the photo date is read by readFileValues.
+  // Folders by date need the file's dates too
   const exifData = converted ? converted.exifData || null : undefined
-  const fileValues = template
-    ? await readFileValues({ filePath, fileType, exifData })
-    : null
+  const fileValues =
+    template || settings.subfolders === 'date'
+      ? await readFileValues({ filePath, fileType, exifData })
+      : null
 
   const ext = path.extname(filePath)
-  const folder = path.dirname(filePath)
+  const ownFolder = path.dirname(filePath)
   const current = path.basename(filePath, ext)
   const { caseStyle } = settings
-  const toPath = ({ name }) => path.join(folder, `${name}${ext}`)
-  const ready = ({ name }) => ({ status: 'ready', newPath: toPath({ name }) })
-
   const previousNames = []
   let name = ''
+  let folder = ''
+  let directory = ownFolder
+
+  const toPath = ({ newName }) => path.join(directory, `${newName}${ext}`)
+  const check = ({ newName }) =>
+    checkName({ filePath, plannedPaths, newPath: toPath({ newName }) })
+  const ready = ({ newName }) => ({
+    folder,
+    status: 'ready',
+    newPath: toPath({ newName })
+  })
 
   for (let ask = 0; ask < (needsAi ? maxAsks : 1); ask++) {
-    name = await getNewName({
+    const answer = await getNewName({
       file,
       naming,
       verbose,
@@ -85,28 +97,27 @@ const planRename = async ({
       fileMetadata,
       previousNames
     })
+    name = answer.name
+    folder = answer.folder
+    // The subfolder is made in the folder the file was given in
+    directory = folder
+      ? await findFolderPath({ folder, root: file.root })
+      : ownFolder
 
-    const state = await checkName({
-      filePath,
-      plannedPaths,
-      newPath: toPath({ name })
-    })
-    if (state === 'same') return { status: 'same' }
-    if (state === 'free') return ready({ name })
-    // A file renamed before to photo-2 keeps its name
-    if (isNumberedName({ name, current, caseStyle })) return { status: 'same' }
+    const state = await check({ newName: name })
+    if (state === 'same') return { folder, status: 'same' }
+    if (state === 'free') return ready({ newName: name })
+    // A file renamed before to photo-2 keeps its name in its folder
+    const isNumbered = isNumberedName({ name, current, caseStyle })
+    if (directory === ownFolder && isNumbered) return { folder, status: 'same' }
     if (!previousNames.includes(name)) previousNames.push(name)
   }
 
   for (let number = 2; ; number++) {
     const numbered = addNumber({ name, number, caseStyle })
-    const state = await checkName({
-      filePath,
-      plannedPaths,
-      newPath: toPath({ name: numbered })
-    })
-    if (state === 'same') return { status: 'same' }
-    if (state === 'free') return ready({ name: numbered })
+    const state = await check({ newName: numbered })
+    if (state === 'same') return { folder, status: 'same' }
+    if (state === 'free') return ready({ newName: numbered })
   }
 }
 
