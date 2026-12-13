@@ -114,7 +114,7 @@ test('nameFromAnswer fills a template from JSON', async () => {
   const { template, fields } = readTemplate({
     value: '{date}_{company}_{amount}_{currency}_{number}'
   })
-  const name = await nameFromAnswer({
+  const { name, folder } = await nameFromAnswer({
     fields,
     template,
     maxChars: 100,
@@ -125,6 +125,8 @@ test('nameFromAnswer fills a template from JSON', async () => {
   })
   // The currency of the amount fills {currency}
   assert.equal(name, '2024-07-16_acme-corp_1250.00_EUR')
+  // Without --subfolders the file stays in its folder
+  assert.equal(folder, '')
 })
 
 test('parseFields reads JSON, key lines and plain answers', () => {

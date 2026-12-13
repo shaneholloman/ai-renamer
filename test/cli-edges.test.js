@@ -169,9 +169,10 @@ test('an undo that can not put every name back', async t => {
       'datetime,old,new',
       `2026-11-29T10:00:00+00:00,${file('old-1.txt')},${file('new-1.txt')}`,
       `2026-11-29T10:00:01+00:00,${file('old-2.txt')},${file('new-2.txt')}`,
-      `2026-11-29T10:00:02+00:00,${file(path.join('gone', 'old-3.txt'))},${file(
-        'new-3.txt'
-      )}`,
+      // The old folder is made again, unless a file has its name
+      `2026-11-29T10:00:02+00:00,${file(
+        path.join('new-4.txt', 'old-3.txt')
+      )},${file('new-3.txt')}`,
       `2026-11-29T10:00:03+00:00,${file('old-5.txt')},${file('new-5.txt')}`,
       ''
     ].join('\n')
@@ -180,7 +181,7 @@ test('an undo that can not put every name back', async t => {
   const { code, output } = await runCli({ home, args: ['--undo', logPath] })
   assert.equal(code, 1)
   assert.match(output, /Not found: .*new-5\.txt/)
-  assert.match(output, /ENOENT.*new-3\.txt/)
+  assert.match(output, /(EEXIST|ENOTDIR).*new-3\.txt/)
   assert.match(output, /Skipped: .*old-2\.txt exists again/)
   assert.match(output, /Renamed back: .*new-1\.txt to old-1\.txt/)
   assert.match(output, /Renamed back 1 of 4 files/)

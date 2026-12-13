@@ -136,6 +136,35 @@ const startFakeServer = async ({
   }
 }
 
+/*
+  An answer for --subfolders ai: the fake model names a file by its
+  original name (names), and sorts the new names into folders by a word in
+  them (folders), like the AI would by what the files are. A name without
+  one of the words gets no folder
+*/
+const createSortingAnswer = ({ names, folders, prompts = [] }) => {
+  const folderOf = ({ name }) =>
+    Object.entries(folders).find(([word]) => name.includes(word))?.[1] || null
+
+  const answer = ({ prompt }) => {
+    prompts.push(prompt)
+    if (prompt.startsWith('These are')) {
+      return JSON.stringify({ folders: [...new Set(Object.values(folders))] })
+    }
+    if (prompt.startsWith('Sort these files')) {
+      const files = [...prompt.matchAll(/^(\d+)\. (.+)$/gm)]
+      return JSON.stringify(
+        Object.fromEntries(
+          files.map(([, number, name]) => [number, folderOf({ name })])
+        )
+      )
+    }
+    const original = readOriginalName({ prompt })
+    return names[original] || `${original} renamed`
+  }
+  return answer
+}
+
 // A port nothing listens on
 const getClosedPort = async () => {
   const server = http.createServer()
@@ -145,4 +174,9 @@ const getClosedPort = async () => {
   return port
 }
 
-module.exports = { getClosedPort, startFakeServer, readOriginalName }
+module.exports = {
+  getClosedPort,
+  startFakeServer,
+  readOriginalName,
+  createSortingAnswer
+}
