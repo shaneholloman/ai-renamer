@@ -14,6 +14,14 @@ const savedKeys = Object.keys(settingTypes)
 
 const localProviders = ['ollama', 'lm-studio']
 
+// --subfolders without case, like the fields of templates, and off as empty
+const readSubfolders = ({ value }) => {
+  const text = String(value ?? '')
+    .trim()
+    .toLowerCase()
+  return text === 'off' ? '' : text
+}
+
 // An empty value like --model "" clears the saved one
 const setValue = ({ object, key, value }) => {
   if (value === undefined) return
@@ -132,6 +140,10 @@ const readTranscription = ({ read, apiKey, baseURL, provider }) => {
 const readOptions = async () => {
   const argv = parseArgs()
   let config = await loadConfig()
+  // --subfolders off is saved like an empty value, no subfolders
+  if (argv.subfolders !== undefined) {
+    argv.subfolders = readSubfolders({ value: argv.subfolders })
+  }
 
   if (argv.reset) {
     config = {}
@@ -166,6 +178,7 @@ const readOptions = async () => {
     customPrompt: read({ key: 'customPrompt', fallback: '' }),
     // A template's name has more parts, like a date, a company and an amount
     chars: read({ key: 'chars', fallback: template ? 60 : 20 }),
+    subfolders: readSubfolders({ value: read({ key: 'subfolders' }) }),
     ...readTranscription({ read, apiKey, baseURL, provider }),
     includeSubdirectories: read({
       fallback: false,

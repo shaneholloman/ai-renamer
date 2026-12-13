@@ -23,6 +23,7 @@ const settingTypes = {
   language: 'string',
   template: 'string',
   thinking: 'boolean',
+  subfolders: 'string',
   dateFormat: 'string',
   customPrompt: 'string',
   transcribeKey: 'string',

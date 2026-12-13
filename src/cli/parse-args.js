@@ -69,6 +69,11 @@ const parseArgs = () =>
       type: 'boolean',
       description: 'Rename the files in subfolders too'
     })
+    .option('subfolders', {
+      type: 'string',
+      description:
+        'Put the renamed files in subfolders: ai (folders the AI picks for all the files), file-type, date (like 2026/12) or a field like company. "off" turns it off'
+    })
     .option('custom-prompt', {
       alias: 'r',
       type: 'string',
@@ -186,6 +191,14 @@ const parseArgs = () =>
     .example(
       '$0 . -g "Screenshot*" --confirm',
       'Rename screenshots, asking before each one'
+    )
+    .example(
+      '$0 ~/Downloads -s --subfolders ai --dry-run',
+      'See the folders the AI would sort every download into'
+    )
+    .example(
+      '$0 ./scans --subfolders company',
+      'Put each file in a folder named after its company'
     )
     .example('$0 ~/Downloads --watch', 'Rename new downloads as they come')
     .example('$0 --apply', 'Rename the files to the names of the last dry run')

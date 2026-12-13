@@ -9,10 +9,30 @@ const readTranscription = ({ settings }) => {
   return `${transcribeModel} at ${transcribeUrl}`
 }
 
-// The settings of the run as ⚪ lines, the ones that are not used are left out
+// What --subfolders does, like "date, a folder for each year and month"
+const subfolderNotes = {
+  'file-type': 'like Images, Videos and Documents',
+  date: 'a folder for each year and month, like 2026/12',
+  ai: 'the AI picks folders for all the files once they have names'
+}
+
+const readSubfolders = ({ settings }) => {
+  const { subfolders } = settings
+  const note =
+    subfolderNotes[subfolders] ||
+    `a folder for each ${subfolders.replace(/-/g, ' ')}`
+  return `${subfolders}, ${note}`
+}
+
+/*
+  The settings of the run as ⚪ lines, the ones that are not used are left
+  out. The template is the one of --template, not the {title} that
+  --subfolders with a field and no template uses
+*/
 const printSettings = ({ run, naming, needsAi, settings }) => {
   const transcription = readTranscription({ settings })
   const isLocal = localProviders.includes(settings.provider)
+  const template = settings.template && naming.template
   const lines = [
     needsAi && ['Model', settings.model],
     ['Case', toCaseName({ caseStyle: settings.caseStyle })],
@@ -20,8 +40,9 @@ const printSettings = ({ run, naming, needsAi, settings }) => {
     needsAi && ['Language', settings.language],
     needsAi && ['Frames', settings.frames],
     ['Include subdirectories', settings.includeSubdirectories],
-    naming.template && ['Template', naming.template.pattern],
-    naming.template && ['Date format', naming.template.dateFormat],
+    settings.subfolders && ['Subfolders', readSubfolders({ settings })],
+    template && ['Template', template.pattern],
+    template && ['Date format', template.dateFormat],
     needsAi && ['Source', settings.source],
     run.patterns.length && ['Pattern', run.patterns.join(', ')],
     needsAi &&

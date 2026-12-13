@@ -1,11 +1,25 @@
+const { folderModes } = require('../naming/folder-name')
 const { readTemplate } = require('../naming/template-name')
 const { caseNames, readCaseStyle } = require('./case-styles')
 const { providers, providerNames } = require('../models/providers')
+const { fileFields, customKeyPattern } = require('../naming/fields')
 
 const sources = ['both', 'content', 'filename']
 
 const isWholeNumber = ({ value, min, max }) =>
   Number.isInteger(value) && value >= min && value <= max
+
+// --subfolders is ai, file-type, date, or a field the AI reads like company
+const checkSubfolders = ({ value }) => {
+  if (!value || folderModes.includes(value)) return null
+  if (!customKeyPattern.test(value)) {
+    return `"${value}" can't be --subfolders. Use ai, file-type, date or a field like company`
+  }
+  if (fileFields.some(field => field.key === value)) {
+    return `{${value}} is read from the file, the AI can't sort by it. Use --subfolders date for folders by year and month`
+  }
+  return null
+}
 
 /*
   The first problem with the settings, from the flags or the saved config,
@@ -48,6 +62,9 @@ const validateSettings = ({ settings }) => {
       ', '
     )}`
   }
+
+  const subfoldersError = checkSubfolders({ value: settings.subfolders })
+  if (subfoldersError) return subfoldersError
 
   // Ollama and LM Studio have no speech to text API
   if (settings.transcribeModel && !settings.transcribeUrl) {
