@@ -4,6 +4,7 @@ const chokidar = require('chokidar')
 const fs = require('fs').promises
 
 const renameOne = require('./rename-one')
+const { removeEmptyFolders } = require('./free-path')
 const getFileType = require('../files/get-file-type')
 const matchPattern = require('../files/match-pattern')
 const collectFiles = require('../files/collect-files')
@@ -32,7 +33,8 @@ const readFileInfo = async ({ filePath }) => {
   a time, like the watch folder of the desktop app. The files that are
   there when it starts are left alone, and so are files only renamed in
   the folder (by the user or by ai-renamer itself), known by their inode.
-  An empty file, like the one Firefox makes while it downloads, is renamed
+  So is a file ai-renamer moved into a subfolder with --subfolders. An
+  empty file, like the one Firefox makes while it downloads, is renamed
   when its content arrives. Stops with Ctrl+C
 */
 const watchFolders = async ({
@@ -114,6 +116,8 @@ const watchFolders = async ({
 
     const { quit, newPath } = await renameOne({ file, step, session })
     if (newPath) ignorePath({ filePath: newPath })
+    // The subfolder a file came from with -s, when it is empty now
+    await removeEmptyFolders({ sources: session.sources.splice(0) })
     if (quit) stop()
   }
 
