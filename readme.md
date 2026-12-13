@@ -316,6 +316,40 @@ npx ai-renamer ~/Desktop --watch --pattern "Screenshot*"
 
 A file is renamed once it has stopped growing, so downloads are renamed when they are done. A file you rename yourself in the folder is not renamed again. The renames of a watch are saved in one log, so `--undo` puts them all back.
 
+## Subfolders
+
+`--subfolders` puts the renamed files in folders. It is saved like the other settings, and `--subfolders off` turns it off.
+
+| Value | Folders |
+| --- | --- |
+| `ai` | Once every file has its new name, the AI reads all the names together and sorts the files into folders that fit the whole list, like Invoices, Screenshots or Vacation Photos |
+| `file-type` | Images (with camera raw), Videos, Audio, Documents (PDFs and office documents), Emails and Text |
+| `date` | A folder for each year and month, like `2026/12`. The date the AI read from the file when the template has `{date}`, else the date a photo was taken or the date the file was made |
+| A field, like `company` | The AI reads the field from each file, like the company of an invoice. It can be `person`, `type`, `currency` or a field of your template. A file without it stays where it is |
+
+```bash
+# See the folders first, then move the files there
+npx ai-renamer ~/Downloads -s --subfolders ai --dry-run
+npx ai-renamer --apply
+
+npx ai-renamer ~/Photos -s --subfolders date
+npx ai-renamer ~/Desktop --subfolders file-type
+npx ai-renamer ./scans --subfolders company --template "{date}_{title}"
+```
+
+The folders are made in the folder you give, so with `-s` the files of its subfolders are gathered into the new folders at its top. A file you give on its own gets its folder next to it. The subfolders the files leave empty are removed, but never the folder you gave. No file is written over, a name that is taken gets a number like `beach-sunset-2.jpg`.
+
+With `ai`, a long list is sorted in parts: the AI plans the folders from names across the whole list first, then puts each part into them. The folders already in the folder you give are used when they fit, with their own names, unless there are more than 60 of them. Folder names follow `--case`, and a folder that is there in another letter case is used as it is.
+
+With a field the template doesn't have, the AI is asked for it too. Without a template, the AI fills in a title as well, which is the new name.
+
+It works with the other options:
+
+- `--dry-run` shows the folder in front of each new name, like `invoices/acme-invoice.pdf`. With `ai` it sorts the files at the end and shows the folders, and `--apply` moves the files there without asking the AI again
+- `--confirm` asks before each rename. With `ai` it shows the folders once the files have their names, and asks once before moving them
+- `--undo` puts the files back in their old folders, and removes the folders the run made when they are empty
+- `--watch` puts each new file in its folder as it comes. With `ai` the AI picks the folder of each file, with the folders already in the watched folder as its context
+
 ## More options
 
 ```bash
@@ -408,6 +442,10 @@ Options:
   -l, --language                The language of the names, like English or
                                 Turkish (default English)               [string]
   -s, --include-subdirectories  Rename the files in subfolders too     [boolean]
+      --subfolders              Put the renamed files in subfolders: ai (folders
+                                the AI picks for all the files), file-type, date
+                                (like 2026/12) or a field like company. "off"
+                                turns it off                            [string]
   -r, --custom-prompt           Extra instructions for the AI, like "Only
                                 describe the background"                [string]
   -t, --template                A name template: a pattern like
@@ -465,6 +503,10 @@ Examples:
   "{date}_{company}_{amount}"               2024-07-16_acme_1250.00
   ai-renamer . -g "Screenshot*" --confirm   Rename screenshots, asking before
                                             each one
+  ai-renamer ~/Downloads -s --subfolders    See the folders the AI would sort
+  ai --dry-run                              every download into
+  ai-renamer ./scans --subfolders company   Put each file in a folder named
+                                            after its company
   ai-renamer ~/Downloads --watch            Rename new downloads as they come
   ai-renamer --apply                        Rename the files to the names of the
                                             last dry run
