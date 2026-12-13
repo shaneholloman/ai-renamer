@@ -65,6 +65,11 @@ const createLogPath = async ({
   }
 }
 
+const header = 'datetime,old,new\n'
+
+const toLine = ({ row }) =>
+  `${row.map(value => escapeCsv({ value })).join(',')}\n`
+
 /*
   The log of a run, or the plan of a dry run in plansFolder. The file is
   made at the first rename and every rename is added as it happens, so the
@@ -72,21 +77,46 @@ const createLogPath = async ({
 */
 const createRenameLog = ({ folder = logsFolder } = {}) => {
   let logPath = null
+  const rows = []
 
   const add = async ({ oldPath, newPath }) => {
     if (!logPath) {
       await fs.mkdir(folder, { recursive: true })
       logPath = await createLogPath({ folder })
-      await fs.writeFile(logPath, 'datetime,old,new\n')
+      await fs.writeFile(logPath, header)
     }
-    const values = [moment().format(), oldPath, newPath]
-    await fs.appendFile(
-      logPath,
-      `${values.map(value => escapeCsv({ value })).join(',')}\n`
-    )
+    const row = [moment().format(), oldPath, newPath]
+    rows.push(row)
+    await fs.appendFile(logPath, toLine({ row }))
   }
 
-  return { add, getPath: () => logPath }
+  /*
+    With --subfolders ai a file is renamed first and moved into its folder
+    once every file has a name, so it has two rows. They become one, from
+    its first path to its last, so --undo and --apply see one change for
+    each file. Called at the end of the run, a run that stops before keeps
+    both rows, which --undo puts back one after the other
+  */
+  const compact = async () => {
+    const merged = []
+    const byNewPath = new Map()
+    for (const [datetime, oldPath, newPath] of rows) {
+      const earlier = byNewPath.get(oldPath)
+      if (earlier) {
+        byNewPath.delete(oldPath)
+        earlier[2] = newPath
+        byNewPath.set(newPath, earlier)
+      } else {
+        const row = [datetime, oldPath, newPath]
+        merged.push(row)
+        byNewPath.set(newPath, row)
+      }
+    }
+    const lines = merged.map(row => toLine({ row })).join('')
+    await fs.writeFile(logPath, `${header}${lines}`)
+  }
+
+  return { add, compact, getPath: () => logPath }
 }
 
 /*

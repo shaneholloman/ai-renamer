@@ -4,6 +4,7 @@ const { divider } = require('./create-session')
 const formatCount = require('../cli/format-count')
 const toDisplayPath = require('../files/to-display-path')
 const { exists, checkName, renameFile } = require('./rename-file')
+const { findCommonFolder, removeEmptyFolders } = require('./free-path')
 const {
   readLog,
   markDone,
@@ -17,8 +18,10 @@ const {
   the model is not asked again and the names are the ones that were seen.
   The last plan not applied yet is used, or the plan file given. A file is
   skipped when it is gone or its new name is taken by now. The renames go
-  into a log like any run, so --undo puts them back. The plan is marked
-  applied when every file got its new name
+  into a log like any run, so --undo puts them back. A file planned in a
+  subfolder (--subfolders) is moved there, and the folders files left
+  empty are removed. The plan is marked applied when every file got its
+  new name
 */
 const applyPlan = async ({ planPath }) => {
   const file = planPath
@@ -44,12 +47,19 @@ const applyPlan = async ({ planPath }) => {
   console.log(divider)
 
   const log = createRenameLog()
+  const sources = []
   let renamed = 0
   let failed = 0
 
   for (const { oldPath, newPath } of entries) {
     const oldName = toDisplayPath({ filePath: oldPath })
-    const newName = path.basename(newPath)
+    // The folder the dry run was given, the subfolder is shown inside it
+    const source = path.dirname(oldPath)
+    const root = findCommonFolder({
+      folderA: source,
+      folderB: path.dirname(newPath)
+    })
+    const newName = path.relative(root, newPath)
 
     if (!(await exists({ filePath: oldPath }))) {
       failed += 1
@@ -73,6 +83,7 @@ const applyPlan = async ({ planPath }) => {
     try {
       await renameFile({ filePath: oldPath, newPath })
       await log.add({ oldPath, newPath })
+      sources.push({ root, directory: source })
       renamed += 1
       console.log(`🟢 Renamed: ${oldName} to ${newName}`)
     } catch (err) {
@@ -81,6 +92,7 @@ const applyPlan = async ({ planPath }) => {
     }
   }
 
+  await removeEmptyFolders({ sources })
   console.log(divider)
   const total = formatCount({ count: entries.length, word: 'file' })
   console.log(`⚪ Renamed ${renamed} of ${total}`)
